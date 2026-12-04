@@ -131,7 +131,7 @@ simultaneously:
 | `firmware.bin.sha256` | Companion integrity hint |
 | `bootloader.bin` | Reference (full-image reflash via esptool) |
 | `partitions.bin` | Reference |
-| `manifest.json` | Machine-readable summary (`version`, `channel`, `tag`, `size_bytes`, `sha256`, `signature`, `signature_algorithm`, `key_id`, `commit`, `built_at`, `direct_url`) |
+| `manifest.json` | Machine-readable summary (`version`, `channel`, `tag`, `size_bytes`, `sha256`, `signed`, `signature`, `signature_algorithm`, `key_id`, `commit`, `built_at`, `direct_url`) |
 
 Before either release is published, the workflow also writes the **direct
 copy** into `update-provider` (esp32-firmware#1946): the tag `ota-<release tag>`
@@ -156,7 +156,9 @@ flash.
 A delete on `esp32-firmware` propagates to `update-provider` -
 cleanup workflows and manual deletes both call the same shared logic,
 so the public mirror never holds an asset the source repo has
-disavowed.
+disavowed. The `ota-*` direct copy of a deleted release is the exception:
+no client lists it any more, but it stays reachable at its raw address until
+its tag is deleted by hand.
 
 ## Operator quickstart
 
