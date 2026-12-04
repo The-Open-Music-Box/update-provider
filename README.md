@@ -45,12 +45,12 @@ can filter on it.
 
 - **Flutter app** (`flutter-app/lib/features/firmware_update/data/github_releases_client.dart`):
   reads the releases list, filters by channel parsed from the tag suffix,
-  picks the newest, hands the `browser_download_url` to the device via
+  picks the newest, and hands the device the manifest's `direct_url`
+  (`raw.githubusercontent.com`, served without redirect), or the release's
+  `browser_download_url` when the manifest has none, via
   `POST /api/system/firmware/update`.
-- **ESP32 firmware** (`esp32-firmware/adapters/secondary/ota/EspHttpsOtaAdapter.hpp`):
-  receives the URL and streams it through `esp_https_ota` against the
-  GitHub CDN (`objects.githubusercontent.com`). The IDF CA bundle covers
-  the cert chain - no per-host cert pinning needed.
+- **ESP32 firmware**: receives the URL and downloads it over HTTPS. The IDF
+  CA bundle covers the cert chain - no per-host cert pinning needed.
 
 End-to-end flow:
 
