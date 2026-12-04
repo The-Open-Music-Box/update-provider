@@ -15,14 +15,14 @@ channel, with what retention) and the **operator quickstart**.
 | I want to… | What happens |
 |---|---|
 | **Try develop right now** | Latest alpha is built automatically when something merges to `develop`. Pick "alpha" channel in the Flutter app → "Vérifier les mises à jour" → install the newest tag. |
-| **Have testers preview a feature** | Run the **Auto tag** workflow on `esp32-firmware` — ref = the alpha you are blessing, channel = `beta`. It cuts the tag, the release workflow publishes it. |
+| **Have testers preview a feature** | Run the **Auto tag** workflow on `esp32-firmware` - ref = the alpha you are blessing, channel = `beta`. It cuts the tag, the release workflow publishes it. |
 | **Ship to production boxes** | Same workflow, channel = `stable`, ref = the beta you are blessing. |
-| **Roll back to an older version** | Pick any older release on any channel in the app and install — no anti-rollback enforced (yet — see [esp32-firmware#887](https://github.com/The-Open-Music-Box/esp32-firmware/issues/887)). |
+| **Roll back to an older version** | Pick any older release on any channel in the app and install - no anti-rollback enforced (yet - see [esp32-firmware#887](https://github.com/The-Open-Music-Box/esp32-firmware/issues/887)). |
 
 ## Channels
 
 There are three channels, and **the tag nomenclature is symmetric
-across all three** — the channel suffix is always present:
+across all three** - the channel suffix is always present:
 
 | Channel | Trigger | Tag pattern | Published version | Retention | Who consumes it |
 |---|---|---|---|---|---|
@@ -33,9 +33,9 @@ across all three** — the channel suffix is always present:
 Nobody hand-crafts a tag: the `Auto tag` workflow computes it from `APP_VERSION`
 plus the next free iteration for that channel, so the mandatory suffix cannot be
 fat-fingered. What a human decides is *which commit* gets promoted, and *to which
-channel* — that is the dispatch. Alpha needs no decision, hence no dispatch.
+channel* - that is the dispatch. Alpha needs no decision, hence no dispatch.
 
-### Retention — why old alphas disappear
+### Retention - why old alphas disappear
 
 An alpha is cut on **every** merge to `develop`, and each release carries a ~2 MB
 `firmware.bin` plus a bootloader, a partition table and a manifest. Left alone
@@ -43,9 +43,9 @@ they would pile up until storage becomes the blocker. So every successful cut
 prunes its own channel, on **both** repos (archival + public mirror), deleting the
 assets *and* the git tag:
 
-- **alpha** — the 5 most recent are kept
-- **beta** — the 10 most recent are kept
-- **stable** — never pruned; a shipped build stays forever
+- **alpha** - the 5 most recent are kept
+- **beta** - the 10 most recent are kept
+- **stable** - never pruned; a shipped build stays forever
 
 The prune trims *to quota* rather than dropping a single release, so a backlog is
 caught up on the next cut instead of accumulating.
@@ -57,20 +57,20 @@ The three channels never diverge in shape.
 
 The *tag* is symmetric; the *version* stays clean SemVer:
 
-- **stable drops its suffix** — `firmware-v0.5.3-stable.1` publishes
+- **stable drops its suffix** - `firmware-v0.5.3-stable.1` publishes
   version `0.5.3`. That matters: in SemVer, `0.5.3-stable.1` sorts *below*
   `0.5.3`, and the device reports the bare `0.5.3` triplet as its
   `APP_VERSION`. Dropping the suffix keeps "is this release newer than what
   I am running?" correct.
-- **alpha and beta keep theirs** — they are genuine SemVer pre-releases, and
+- **alpha and beta keep theirs** - they are genuine SemVer pre-releases, and
   `0.6.0-beta.2` correctly sorts below `0.6.0`.
 
 The `-stable.N` counter therefore only distinguishes *re-cuts of the same
 content* (a retry, a fixed asset). Any change to the firmware itself needs
-an `APP_VERSION` bump — two different binaries must never ship under the
+an `APP_VERSION` bump - two different binaries must never ship under the
 same version.
 
-### Alpha — auto on `develop`
+### Alpha - auto on `develop`
 
 Every merge to `develop` triggers an alpha tag bump. The workflow
 parses the previous alpha number from the latest `firmware-vX.Y.Z-alpha.*`
@@ -80,7 +80,7 @@ tag, increments by 1, and publishes
 If the latest alpha was `firmware-v0.5.0-alpha.7` and `APP_VERSION` in
 `version.h` is still `0.5.0`, the next merge produces
 `firmware-v0.5.0-alpha.8`. If a maintainer bumps `APP_VERSION` to
-`0.6.0`, the next alpha is `firmware-v0.6.0-alpha.1` — the counter
+`0.6.0`, the next alpha is `firmware-v0.6.0-alpha.1` - the counter
 resets per base version.
 
 Retention is enforced after each publish: the workflow lists alpha
@@ -89,7 +89,7 @@ the associated assets and tag. Devices that already downloaded an
 expired alpha keep running it (no remote pull); they simply won't see
 it in the "Vérifier les mises à jour" list anymore.
 
-### Beta — a blessed alpha
+### Beta - a blessed alpha
 
 Beta releases gate features for external testers. They require a deliberate
 decision: which alpha proved good enough? The maintainer dispatches the **Auto
@@ -103,7 +103,7 @@ next free beta iteration for that version), and pushes it. The tag push triggers
 the release workflow, which builds, signs and publishes. Retention: the last 10
 betas.
 
-### Stable — a blessed beta
+### Stable - a blessed beta
 
 Stable releases ship to production boxes. Same workflow, **channel** = `stable`,
 **ref** = the build being shipped (typically the beta that passed validation).
@@ -111,13 +111,13 @@ The tag is `firmware-v0.6.0-stable.N`; the *published version* is `0.6.0` (see
 "Tag vs published version" above). Stable is never pruned.
 
 > `release` is **not** the promotion mechanism. It is an orphan
-> deployment-journal branch — no source, written only by CI, one squashed commit
+> deployment-journal branch - no source, written only by CI, one squashed commit
 > per deployment (see the org branch-governance convention). Do not merge into
 > it by hand.
 
 Pre-condition, both channels: `APP_VERSION` must already be the version you mean
 to ship. The release workflow verifies the tag's triplet against
-`include/version.h` and refuses a mismatch — bump `APP_VERSION` on `develop`
+`include/version.h` and refuses a mismatch - bump `APP_VERSION` on `develop`
 first if needed.
 
 ## Where the artifacts live
@@ -127,11 +127,22 @@ simultaneously:
 
 | Asset | Purpose |
 |---|---|
-| `firmware.bin` | OTA payload — streamed by `esp_https_ota` into the inactive partition |
+| `firmware.bin` | OTA payload - streamed by `esp_https_ota` into the inactive partition |
 | `firmware.bin.sha256` | Companion integrity hint |
 | `bootloader.bin` | Reference (full-image reflash via esptool) |
 | `partitions.bin` | Reference |
-| `manifest.json` | Machine-readable summary (`version`, `channel`, `sha256`, `build_hash`) |
+| `manifest.json` | Machine-readable summary (`version`, `channel`, `tag`, `size_bytes`, `sha256`, `signed`, `signature`, `signature_algorithm`, `key_id`, `commit`, `built_at`, `direct_url`) |
+
+Before either release is published, the workflow also writes the **direct
+copy** into `update-provider` (esp32-firmware#1946): the tag `ota-<release tag>`
+on an orphan commit that holds only `firmware.bin`. It downloads
+`https://raw.githubusercontent.com/The-Open-Music-Box/update-provider/<commit sha>/firmware.bin`
+without following redirects, checks it answers `200` with the manifest's
+sha256, and records it as `manifest.json.direct_url`; if it cannot, nothing is
+published. Boxes on 0.6.0 and 1.0.0-beta.1 follow no redirect and can only
+download that address. A re-run keeps the tag when it already holds the same
+bytes and moves it otherwise. The retention prune never deletes `ota-*` tags: they
+are deleted by hand once nobody downloads that version any more.
 
 **`update-provider` (public)** is the consumer-facing mirror. The
 Flutter app and any other client read from
@@ -142,10 +153,12 @@ anonymously.
 have access for historical reference, debug, or worst-case manual
 flash.
 
-A delete on `esp32-firmware` propagates to `update-provider` —
+A delete on `esp32-firmware` propagates to `update-provider` -
 cleanup workflows and manual deletes both call the same shared logic,
 so the public mirror never holds an asset the source repo has
-disavowed.
+disavowed. The `ota-*` direct copy of a deleted release is the exception:
+no client lists it any more, but it stays reachable at its raw address until
+its tag is deleted by hand.
 
 ## Operator quickstart
 
@@ -196,7 +209,7 @@ only the choice of build is yours.
 | "APP_VERSION mismatch" build error | `version.h` not bumped to match the tag X.Y.Z | Bump `version.h`, recommit, retag |
 | Release archived to esp32-firmware but not on update-provider | `UPDATE_PROVIDER_PUBLISH_TOKEN` missing/expired on the workflow run | Rotate the PAT, re-add as `esp32-firmware` repo secret, re-run the workflow job |
 | Flutter app shows "Erreur inattendue" on check | update-provider unreachable or returns 404 | Verify the asset bundle was published; confirm anonymous `curl https://api.github.com/repos/.../update-provider/releases` returns ≥1 result for the channel |
-| Anti-rollback would have caught this | Anti-rollback not enabled yet — see [esp32-firmware#887](https://github.com/The-Open-Music-Box/esp32-firmware/issues/887) | Manual rollback by picking an older tag in the app |
+| Anti-rollback would have caught this | Anti-rollback not enabled yet - see [esp32-firmware#887](https://github.com/The-Open-Music-Box/esp32-firmware/issues/887) | Manual rollback by picking an older tag in the app |
 
 ## Cross-repo references
 
