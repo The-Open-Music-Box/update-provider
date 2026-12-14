@@ -30,8 +30,8 @@ across all three** - the channel suffix is always present:
 | **beta** | **Auto tag** workflow, dispatched on the ref being blessed | `firmware-vX.Y.Z-beta.N` | `X.Y.Z-beta.N` | Last **10** releases | External testers, pre-release validation |
 | **stable** | **Auto tag** workflow, dispatched on the ref being blessed | `firmware-vX.Y.Z-stable.N` | `X.Y.Z` | **All** releases (never deleted) | Production boxes |
 
-Nobody hand-crafts a tag: the `Auto tag` workflow computes it from `APP_VERSION`
-plus the next free iteration for that channel, so the mandatory suffix cannot be
+Nobody hand-crafts a tag: the `Auto tag` workflow computes it from `APP_VERSION_CORE`
+(the bare `X.Y.Z` in `include/version.h`) plus the next free iteration for that channel, so the mandatory suffix cannot be
 fat-fingered. What a human decides is *which commit* gets promoted, and *to which
 channel* - that is the dispatch. Alpha needs no decision, hence no dispatch.
 
@@ -59,27 +59,48 @@ The *tag* is symmetric; the *version* stays clean SemVer:
 
 - **stable drops its suffix** - `firmware-v0.5.3-stable.1` publishes
   version `0.5.3`. That matters: in SemVer, `0.5.3-stable.1` sorts *below*
-  `0.5.3`, and the device reports the bare `0.5.3` triplet as its
-  `APP_VERSION`. Dropping the suffix keeps "is this release newer than what
+  `0.5.3`. Dropping the suffix keeps "is this release newer than what
   I am running?" correct.
 - **alpha and beta keep theirs** - they are genuine SemVer pre-releases, and
   `0.6.0-beta.2` correctly sorts below `0.6.0`.
 
 The `-stable.N` counter therefore only distinguishes *re-cuts of the same
 content* (a retry, a fixed asset). Any change to the firmware itself needs
-an `APP_VERSION` bump - two different binaries must never ship under the
+an `APP_VERSION_CORE` bump - two different binaries must never ship under the
 same version.
+
+### What the box reports
+
+From firmware 1.1.0 (esp32-firmware#2025), the image reports the **published
+version** itself: the release workflow builds it with the tag's version, so a
+box on `firmware-v1.1.0-beta.2` reports `1.1.0-beta.2`, and one on
+`firmware-v1.1.0-stable.1` reports `1.1.0`. A box compares the version
+stamped in a downloaded image with its own and refuses a lower one.
+
+Releases up to 1.0.1 embedded the bare `X.Y.Z`: a box on
+`firmware-v1.0.1-beta.1` reports `1.0.1`, which SemVer ranks above any
+`1.0.1-*` pre-release.
+
+### Publication guard
+
+The `Auto tag` workflow (before pushing the tag) and the release workflow
+(before building, so a tag pushed by hand is covered too) refuse a version
+that is not strictly above what a box running **any** release published here
+reports, all channels together. Such a release would reach no box running a
+higher version: each would answer 409. So a pre-release of `1.0.1` or lower
+is refused, and once `1.2.0-alpha.1` is out, a `1.1.1` hotfix is refused too.
+Re-running the release workflow on the same tag is allowed.
 
 ### Alpha - auto on `develop`
 
 Every merge to `develop` triggers an alpha tag bump. The workflow
 parses the previous alpha number from the latest `firmware-vX.Y.Z-alpha.*`
 tag, increments by 1, and publishes
-`firmware-v{APP_VERSION}-alpha.{N+1}`.
+`firmware-v{APP_VERSION_CORE}-alpha.{N+1}`.
 
-If the latest alpha was `firmware-v0.5.0-alpha.7` and `APP_VERSION` in
+If the latest alpha was `firmware-v0.5.0-alpha.7` and `APP_VERSION_CORE` in
 `version.h` is still `0.5.0`, the next merge produces
-`firmware-v0.5.0-alpha.8`. If a maintainer bumps `APP_VERSION` to
+`firmware-v0.5.0-alpha.8`. If a maintainer bumps `APP_VERSION_CORE` to
 `0.6.0`, the next alpha is `firmware-v0.6.0-alpha.1` - the counter
 resets per base version.
 
@@ -98,7 +119,7 @@ tag** workflow on `esp32-firmware` with:
 - **ref** = the alpha tag being blessed (e.g. `firmware-v0.6.0-alpha.7`)
 - **channel** = `beta`
 
-The workflow reads `APP_VERSION` at that ref, cuts `firmware-v0.6.0-beta.N` (N =
+The workflow reads `APP_VERSION_CORE` at that ref, cuts `firmware-v0.6.0-beta.N` (N =
 next free beta iteration for that version), and pushes it. The tag push triggers
 the release workflow, which builds, signs and publishes. Retention: the last 10
 betas.
@@ -115,9 +136,9 @@ The tag is `firmware-v0.6.0-stable.N`; the *published version* is `0.6.0` (see
 > per deployment (see the org branch-governance convention). Do not merge into
 > it by hand.
 
-Pre-condition, both channels: `APP_VERSION` must already be the version you mean
-to ship. The release workflow verifies the tag's triplet against
-`include/version.h` and refuses a mismatch - bump `APP_VERSION` on `develop`
+Pre-condition, both channels: `APP_VERSION_CORE` must already be the version you
+mean to ship. The release workflow verifies the tag's triplet against
+`include/version.h` and refuses a mismatch - bump `APP_VERSION_CORE` on `develop`
 first if needed.
 
 ## Where the artifacts live
@@ -185,9 +206,9 @@ testers see it on their next check.
 ### Stable
 
 ```bash
-# APP_VERSION must already be the version you are shipping. If not, bump it on
-# develop FIRST (that also cuts a fresh alpha to promote from):
-#   sed -i '' 's/APP_VERSION "0.5.0"/APP_VERSION "0.5.1"/' include/version.h
+# APP_VERSION_CORE must already be the version you are shipping. If not, bump it
+# on develop FIRST (that also cuts a fresh alpha to promote from):
+#   sed -i '' 's/APP_VERSION_CORE "0.5.0"/APP_VERSION_CORE "0.5.1"/' include/version.h
 
 # Cut the stable from the build you validated (typically the beta):
 gh workflow run "Auto tag (alpha / beta / stable)" \
@@ -206,7 +227,8 @@ only the choice of build is yours.
 |---|---|---|
 | Workflow rejects the tag as non-conforming | Bare stable (`firmware-v0.5.1`), missing `.N`, or an unknown suffix (`-rc.1`, `-issue.42`) | Use the symmetric form `firmware-vX.Y.Z-{alpha\|beta\|stable}.N`. The three channels are the only ones that exist |
 | Workflow rejects the tag prefix | Wrong prefix | Use `firmware-v…`, the `v…` namespace is reserved for the legacy contracts release flow |
-| "APP_VERSION mismatch" build error | `version.h` not bumped to match the tag X.Y.Z | Bump `version.h`, recommit, retag |
+| "APP_VERSION_CORE ... does not match tag" build error | `version.h` not bumped to match the tag X.Y.Z | Bump `version.h`, recommit, retag |
+| "boxes on firmware-v... report ..., not below ..." | The version is not above a release already published (publication guard) | Bump `APP_VERSION_CORE` above every published version, then cut again |
 | Release archived to esp32-firmware but not on update-provider | `UPDATE_PROVIDER_PUBLISH_TOKEN` missing/expired on the workflow run | Rotate the PAT, re-add as `esp32-firmware` repo secret, re-run the workflow job |
 | Flutter app shows "Erreur inattendue" on check | update-provider unreachable or returns 404 | Verify the asset bundle was published; confirm anonymous `curl https://api.github.com/repos/.../update-provider/releases` returns ≥1 result for the channel |
 | Anti-rollback would have caught this | Anti-rollback not enabled yet - see [esp32-firmware#887](https://github.com/The-Open-Music-Box/esp32-firmware/issues/887) | Manual rollback by picking an older tag in the app |

@@ -93,8 +93,10 @@ esp32-firmware tag push  ─►  ota-release.yml builds + signs
 Triggered from `esp32-firmware` when a tag matching `firmware-v*` is
 pushed. The workflow:
 
-1. Builds `firmware.bin` against the tagged commit, verifies
-   `APP_VERSION` in `include/version.h` matches the tag.
+1. Refuses a version that boxes running an already published release
+   would refuse, verifies `APP_VERSION_CORE` in `include/version.h` matches
+   the tag, and builds `firmware.bin` against the tagged commit with the
+   tag's full version, which the box then reports (esp32-firmware#2025).
 2. Computes SHA-256, packages with `bootloader.bin`, `partitions.bin`,
    and a generated `manifest.json`.
 3. Publishes a GitHub Release **here** in `update-provider`, with the tag
