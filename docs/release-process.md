@@ -65,7 +65,9 @@ The *tag* is symmetric; the *version* stays clean SemVer:
   `0.6.0-beta.2` correctly sorts below `0.6.0`.
 
 The `-stable.N` counter therefore only distinguishes *re-cuts of the same
-content* (a retry, a fixed asset). Any change to the firmware itself needs
+content*. Since esp32-firmware#2025 the publication guard below refuses a
+`stable.2` next to a published `stable.1` (same version): a retry or a fixed
+asset is a re-run of the release workflow on the same tag. Any change to the firmware itself needs
 an `APP_VERSION_CORE` bump - two different binaries must never ship under the
 same version.
 
@@ -88,8 +90,12 @@ The `Auto tag` workflow (before pushing the tag) and the release workflow
 that is not strictly above what a box running **any** release published here
 reports, all channels together. Such a release would reach no box running a
 higher version: each would answer 409. So a pre-release of `1.0.1` or lower
-is refused, and once `1.2.0-alpha.1` is out, a `1.1.1` hotfix is refused too.
-Re-running the release workflow on the same tag is allowed.
+is refused; once `X.Y.Z-beta.1` is out no alpha of `X.Y.Z` can be cut; once
+`X.Y.Z-stable.1` is out nothing more of `X.Y.Z` can (bump `APP_VERSION_CORE`
+first); and once `1.2.0-alpha.1` is out, a `1.1.1` hotfix is refused too.
+Re-running the release workflow on the same tag is allowed. A ref older than
+esp32-firmware#2025 carries the old workflows, without the guard: never
+promote one.
 
 ### Alpha - auto on `develop`
 
