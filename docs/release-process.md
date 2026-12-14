@@ -64,10 +64,10 @@ The *tag* is symmetric; the *version* stays clean SemVer:
 - **alpha and beta keep theirs** - they are genuine SemVer pre-releases, and
   `0.6.0-beta.2` correctly sorts below `0.6.0`.
 
-The `-stable.N` counter therefore only distinguishes *re-cuts of the same
-content*. Since esp32-firmware#2025 the publication guard below refuses a
-`stable.2` next to a published `stable.1` (same version): a retry or a fixed
-asset is a re-run of the release workflow on the same tag. Any change to the firmware itself needs
+The `-stable.N` counter is therefore `1` in practice: since esp32-firmware#2025
+the publication guard below refuses a `stable.2` next to a published `stable.1`
+(same version), so a retry or a fixed asset is a re-run of the release workflow
+on the same tag. Any change to the firmware itself needs
 an `APP_VERSION_CORE` bump - two different binaries must never ship under the
 same version.
 
@@ -213,7 +213,7 @@ testers see it on their next check.
 
 ```bash
 # APP_VERSION_CORE must already be the version you are shipping. If not, bump it
-# on develop FIRST (that also cuts a fresh alpha to promote from):
+# on develop FIRST, then cut and validate its alpha and beta before the stable:
 #   sed -i '' 's/APP_VERSION_CORE "0.5.0"/APP_VERSION_CORE "0.5.1"/' include/version.h
 
 # Cut the stable from the build you validated (typically the beta):
@@ -234,7 +234,7 @@ only the choice of build is yours.
 | Workflow rejects the tag as non-conforming | Bare stable (`firmware-v0.5.1`), missing `.N`, or an unknown suffix (`-rc.1`, `-issue.42`) | Use the symmetric form `firmware-vX.Y.Z-{alpha\|beta\|stable}.N`. The three channels are the only ones that exist |
 | Workflow rejects the tag prefix | Wrong prefix | Use `firmware-v…`, the `v…` namespace is reserved for the legacy contracts release flow |
 | "APP_VERSION_CORE ... does not match tag" build error | `version.h` not bumped to match the tag X.Y.Z | Bump `version.h`, recommit, retag |
-| "boxes on firmware-v... report ..., not below ..." | The version is not above a release already published (publication guard) | Bump `APP_VERSION_CORE` above every published version, then cut again |
+| "boxes on firmware-v... report ..., above ...: they would refuse it." or "boxes on firmware-v... already report ...: ... would not be newer for them." | The version is not strictly above a release already published (publication guard) | Bump `APP_VERSION_CORE` above every published version, then cut again |
 | Release archived to esp32-firmware but not on update-provider | `UPDATE_PROVIDER_PUBLISH_TOKEN` missing/expired on the workflow run | Rotate the PAT, re-add as `esp32-firmware` repo secret, re-run the workflow job |
 | Flutter app shows "Erreur inattendue" on check | update-provider unreachable or returns 404 | Verify the asset bundle was published; confirm anonymous `curl https://api.github.com/repos/.../update-provider/releases` returns ≥1 result for the channel |
 | Anti-rollback would have caught this | Anti-rollback not enabled yet - see [esp32-firmware#887](https://github.com/The-Open-Music-Box/esp32-firmware/issues/887) | Manual rollback by picking an older tag in the app |
