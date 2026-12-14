@@ -73,10 +73,10 @@ same version.
 
 ### What the box reports
 
-From firmware 1.1.0 (esp32-firmware#2025), the image reports the **published
+From firmware 1.0.2 (esp32-firmware#2025), the image reports the **published
 version** itself: the release workflow builds it with the tag's version, so a
-box on `firmware-v1.1.0-beta.2` reports `1.1.0-beta.2`, and one on
-`firmware-v1.1.0-stable.1` reports `1.1.0`. A box compares the version
+box on `firmware-v1.0.2-beta.2` reports `1.0.2-beta.2`, and one on
+`firmware-v1.0.2-stable.1` reports `1.0.2`. A box compares the version
 stamped in a downloaded image with its own and refuses a lower one.
 
 Releases up to 1.0.1 embedded the bare `X.Y.Z`: a box on
@@ -92,7 +92,7 @@ reports, all channels together. Such a release would reach no box running a
 higher version: each would answer 409. So a pre-release of `1.0.1` or lower
 is refused; once `X.Y.Z-beta.1` is out no alpha of `X.Y.Z` can be cut; once
 `X.Y.Z-stable.1` is out nothing more of `X.Y.Z` can (bump `APP_VERSION_CORE`
-first); and once `1.2.0-alpha.1` is out, a `1.1.1` hotfix is refused too.
+first); and once `1.1.0-alpha.1` is out, a `1.0.3` hotfix is refused too.
 Re-running the release workflow on the same tag is allowed. A ref older than
 esp32-firmware#2025 carries the old workflows, without the guard: never
 promote one.
