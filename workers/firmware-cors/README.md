@@ -15,7 +15,7 @@ GitHub Release assets (`objects.githubusercontent.com`) expose **no**
 `theopenmusicbox.com` fails.
 
 This Worker is the only fix needed: the Flutter app (OTA) and the ESP32
-(`esp_https_ota`) download over plain HTTP with no CORS constraint.
+download over HTTPS outside a browser, with no CORS constraint.
 
 ## What it does / does not do
 
@@ -23,7 +23,7 @@ This Worker is the only fix needed: the Flutter app (OTA) and the ESP32
   `https://github.com/The-Open-Music-Box/update-provider/releases/download/{tag}/{asset}`
   and returns the stream with `Access-Control-Allow-Origin: *`.
 - **Stores nothing durable**: GitHub Releases stay the source of truth. Only
-  the Cloudflare edge cache (Cache API) is populated on the fly — safe because
+  the Cloudflare edge cache (Cache API) is populated on the fly, safe because
   a release tag is immutable (`Cache-Control: immutable`).
 - **Strict allowlist** (no open proxy):
   - tag: `firmware-v*` (regex `firmware-vX.Y.Z[-(alpha|beta|stable).N]`)
@@ -74,7 +74,7 @@ npx wrangler deploy   # requires `wrangler login` or CLOUDFLARE_API_TOKEN
   so wrangler creates the `fw` DNS record **and** the edge certificate
   automatically on the **first** deploy.
 - **First deploy** (creates the custom domain): `wrangler login` (OAuth, full
-  scopes) then `npx wrangler deploy`. Already done — the Worker is live.
+  scopes) then `npx wrangler deploy`. Already done: the Worker is live.
 - **Subsequent CI deploys** (script update only): repo secrets
   `CLOUDFLARE_API_TOKEN` (template *Edit Cloudflare Workers*, scoped to the
   account + the `theopenmusicbox.com` zone) + `CLOUDFLARE_ACCOUNT_ID`.

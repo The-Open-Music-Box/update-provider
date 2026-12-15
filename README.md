@@ -19,7 +19,7 @@ so the Flutter / iOS / Android clients can read
 | Asset | Source | Trigger | Notes |
 |---|---|---|---|
 | `firmware.bin` | `esp32-firmware/.pio/build/production` | `firmware-vX.Y.Z[-channel.N]` tag on `esp32-firmware` | OTA payload, written to the inactive partition |
-| `bootloader.bin` | same | same | Reference only, not used by `esp_https_ota` |
+| `bootloader.bin` | same | same | Reference only, not used by OTA |
 | `partitions.bin` | same | same | Reference only |
 | `manifest.json` | generated in workflow | same | `version`, `channel`, `tag`, `size_bytes`, `sha256`, `signed`, Ed25519 `signature` (`signature_algorithm`, `key_id`), `commit`, `built_at`, and `direct_url` (below) |
 | `firmware.bin.sha256` | generated in workflow | same | Companion integrity hint |

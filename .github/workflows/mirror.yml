@@ -2,9 +2,11 @@ name: Mirror release (placeholder)
 
 # This workflow is intentionally a no-op stub. The actual mirror logic
 # lives upstream in `esp32-firmware/.github/workflows/ota-release.yml`:
-# it builds the firmware, then makes a second `gh release create` call
-# targeting THIS repo with a fine-grained PAT (`contents:write` scope on
-# update-provider only).
+# it builds the firmware, writes the direct copy of `firmware.bin` into
+# THIS repo (tag `ota-<release tag>`, through the Git Data API), then
+# publishes the release here. Both use a short-lived installation token of
+# the tmb-release-bot GitHub App, minted on each run and limited to
+# `contents: write` on update-provider.
 #
 # This file exists so:
 #   1. The repo shows up correctly in the GitHub Actions tab from day 1.
