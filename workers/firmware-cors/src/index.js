@@ -1,5 +1,5 @@
 /**
- * firmware-cors — Cloudflare Worker (stateless proxy)
+ * firmware-cors: Cloudflare Worker (stateless proxy)
  *
  * Serves the firmware binaries published as GitHub Releases on this repo
  * (`update-provider`) with CORS headers added, so the browser flasher
@@ -8,8 +8,8 @@
  *
  * GitHub Release assets (`objects.githubusercontent.com`) expose NO CORS
  * header: a cross-origin `fetch()` from theopenmusicbox.com fails without
- * this proxy. The Flutter app (OTA) and the ESP32 (`esp_https_ota`) download
- * over plain HTTP and are not affected.
+ * this proxy. The Flutter app (OTA) and the ESP32 download over HTTPS
+ * outside a browser and are not affected.
  *
  * The Worker stores nothing durable: GitHub Releases stay the source of
  * truth. The only "storage" is the Cloudflare edge cache, populated on the

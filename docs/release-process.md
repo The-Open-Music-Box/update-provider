@@ -149,12 +149,12 @@ first if needed.
 
 ## Where the artifacts live
 
-Each release publishes the same five assets to both repos
-simultaneously:
+Each release publishes the same five assets to both repos, the
+`esp32-firmware` archive first:
 
 | Asset | Purpose |
 |---|---|
-| `firmware.bin` | OTA payload - streamed by `esp_https_ota` into the inactive partition |
+| `firmware.bin` | OTA payload, installed by the box into the inactive partition |
 | `firmware.bin.sha256` | Companion integrity hint |
 | `bootloader.bin` | Reference (full-image reflash via esptool) |
 | `partitions.bin` | Reference |
@@ -235,7 +235,8 @@ only the choice of build is yours.
 | Workflow rejects the tag prefix | Wrong prefix | Use `firmware-v…`, the `v…` namespace is reserved for the legacy contracts release flow |
 | "APP_VERSION_CORE ... does not match tag" build error | `version.h` not bumped to match the tag X.Y.Z | Bump `version.h`, recommit, retag |
 | "boxes on firmware-v... report ..., above ...: they would refuse it." or "boxes on firmware-v... already report ...: ... would not be newer for them." | The version is not strictly above a release already published (publication guard) | Bump `APP_VERSION_CORE` above every published version, then cut again |
-| Release archived to esp32-firmware but not on update-provider | `UPDATE_PROVIDER_PUBLISH_TOKEN` missing/expired on the workflow run | Rotate the PAT, re-add as `esp32-firmware` repo secret, re-run the workflow job |
+| Release archived to esp32-firmware but not on update-provider | The step "Publish to update-provider" failed after the archival one | Read the log of that step, then re-run the failed job: it updates the archived release |
+| The publish job stops at a "Generate ... token" step or at "Verify mirror credential reaches update-provider", nothing is published | The tmb-release-bot GitHub App is not installed on `esp32-firmware` or on `update-provider` (with `contents: write`), or its secrets `TMB_RELEASE_BOT_APP_ID` / `TMB_RELEASE_BOT_PRIVATE_KEY` are missing or invalid | Fix the App installation or the secrets, then re-run the failed job. The token itself is minted on each run: nothing to rotate |
 | Flutter app shows "Erreur inattendue" on check | update-provider unreachable or returns 404 | Verify the asset bundle was published; confirm anonymous `curl https://api.github.com/repos/.../update-provider/releases` returns ≥1 result for the channel |
 | Anti-rollback would have caught this | Anti-rollback not enabled yet - see [esp32-firmware#887](https://github.com/The-Open-Music-Box/esp32-firmware/issues/887) | Manual rollback by picking an older tag in the app |
 

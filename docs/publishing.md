@@ -12,7 +12,7 @@ A release is considered well-formed when it carries **all** of:
 
 | Asset | MIME | Purpose |
 |---|---|---|
-| `firmware.bin` | `application/octet-stream` | OTA payload streamed by `esp_https_ota` into the inactive partition |
+| `firmware.bin` | `application/octet-stream` | OTA payload, installed by the box into the inactive partition |
 | `firmware.bin.sha256` | `text/plain` | Companion integrity hint - same digest is mirrored inside `manifest.json` |
 | `bootloader.bin` | `application/octet-stream` | Reference only (not used by OTA, kept for full-image reflash via esptool) |
 | `partitions.bin` | `application/octet-stream` | Reference only |
