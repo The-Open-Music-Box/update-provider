@@ -6,18 +6,19 @@ TheOpenMusicBox ecosystem. The actual build pipeline lives in
 this document describes the **policy** (who cuts what, in which
 channel, with what retention) and the **operator quickstart**.
 
-> Only the project owner (Jonathan Piette) cuts stable releases. Alpha
-> releases are produced by CI automatically; beta releases require an
-> explicit manual trigger.
+> Only the project owner (Jonathan Piette) cuts stable releases. Every
+> channel, alpha included, is cut by a manual dispatch: nothing is published
+> when a pull request is merged.
 
 ## TL;DR
 
 | I want to… | What happens |
 |---|---|
-| **Try develop right now** | Latest alpha is built automatically when something merges to `develop`. Pick "alpha" channel in the Flutter app → "Vérifier les mises à jour" → install the newest tag. |
+| **Try develop right now** | Run the **Auto tag** workflow on `esp32-firmware` - ref = `develop`, channel = `alpha`. Once published, pick the "alpha" channel in the Flutter app → "Vérifier les mises à jour" → install the newest tag. Refused once a beta or the stable of the same `X.Y.Z` is out (see *Publication guard*). |
 | **Have testers preview a feature** | Run the **Auto tag** workflow on `esp32-firmware` - ref = the alpha you are blessing, channel = `beta`. It cuts the tag, the release workflow publishes it. |
 | **Ship to production boxes** | Same workflow, channel = `stable`, ref = the beta you are blessing. |
-| **Roll back to an older version** | Pick any older release on any channel in the app and install - no anti-rollback enforced (yet - see [esp32-firmware#887](https://github.com/The-Open-Music-Box/esp32-firmware/issues/887)). |
+| **Go back to an older version** | Not possible over the air: the box refuses a lower version. Publish the old code under a new, higher version, or flash the box over USB (see *Going back to an older version*). |
+| **Fix a published release** | Publish a new version. The files of a published release are never replaced (see *Published files are never replaced*). |
 
 ## Channels
 
@@ -26,20 +27,22 @@ across all three** - the channel suffix is always present:
 
 | Channel | Trigger | Tag pattern | Published version | Retention | Who consumes it |
 |---|---|---|---|---|---|
-| **alpha** | Auto, every merge to `develop` on `esp32-firmware` | `firmware-vX.Y.Z-alpha.N` | `X.Y.Z-alpha.N` | Last **5** releases | Internal dogfooding, daily builds |
+| **alpha** | **Auto tag** workflow, dispatched on `develop` (or any ref) | `firmware-vX.Y.Z-alpha.N` | `X.Y.Z-alpha.N` | Last **5** releases | Internal dogfooding |
 | **beta** | **Auto tag** workflow, dispatched on the ref being blessed | `firmware-vX.Y.Z-beta.N` | `X.Y.Z-beta.N` | Last **10** releases | External testers, pre-release validation |
 | **stable** | **Auto tag** workflow, dispatched on the ref being blessed | `firmware-vX.Y.Z-stable.N` | `X.Y.Z` | **All** releases (never deleted) | Production boxes |
 
 Nobody hand-crafts a tag: the `Auto tag` workflow computes it from `APP_VERSION_CORE`
 (the bare `X.Y.Z` in `include/version.h`) plus the next free iteration for that channel, so the mandatory suffix cannot be
 fat-fingered. What a human decides is *which commit* gets promoted, and *to which
-channel* - that is the dispatch. Alpha needs no decision, hence no dispatch.
+channel* - that is the dispatch. Alpha used to be cut on every merge to
+`develop`; it has been a dispatch like the two others since
+[esp32-firmware#1376](https://github.com/The-Open-Music-Box/esp32-firmware/issues/1376).
 
 ### Retention - why old alphas disappear
 
-An alpha is cut on **every** merge to `develop`, and each release carries a ~2 MB
-`firmware.bin` plus a bootloader, a partition table and a manifest. Left alone
-they would pile up until storage becomes the blocker. So every successful cut
+Each release carries a `firmware.bin` of a few MB plus a bootloader, a
+partition table and a manifest. Left alone they would pile up until storage
+becomes the blocker. So every successful cut
 prunes its own channel, on **both** repos (archival + public mirror), deleting the
 assets *and* the git tag:
 
@@ -66,10 +69,8 @@ The *tag* is symmetric; the *version* stays clean SemVer:
 
 The `-stable.N` counter is therefore `1` in practice: since esp32-firmware#2025
 the publication guard below refuses a `stable.2` next to a published `stable.1`
-(same version), so a retry or a fixed asset is a re-run of the release workflow
-on the same tag. Any change to the firmware itself needs
-an `APP_VERSION_CORE` bump - two different binaries must never ship under the
-same version.
+(same version). Any correction after a stable needs an `APP_VERSION_CORE` bump -
+two different binaries must never ship under the same version.
 
 ### What the box reports
 
@@ -93,22 +94,60 @@ higher version: each would answer 409. So a pre-release of `1.0.1` or lower
 is refused; once `X.Y.Z-beta.1` is out no alpha of `X.Y.Z` can be cut; once
 `X.Y.Z-stable.1` is out nothing more of `X.Y.Z` can (bump `APP_VERSION_CORE`
 first); and once `1.1.0-alpha.1` is out, a `1.0.3` hotfix is refused too.
-Re-running the release workflow on the same tag is allowed. A ref older than
-esp32-firmware#2025 carries the old workflows, without the guard: never
-promote one.
+A ref older than esp32-firmware#2025 carries the old workflows, without the
+guard: never promote one.
 
-### Alpha - auto on `develop`
+### Published files are never replaced
 
-Every merge to `develop` triggers an alpha tag bump. The workflow
-parses the previous alpha number from the latest `firmware-vX.Y.Z-alpha.*`
-tag, increments by 1, and publishes
-`firmware-v{APP_VERSION_CORE}-alpha.{N+1}`.
+Since [esp32-firmware PR #2050](https://github.com/The-Open-Music-Box/esp32-firmware/pull/2050),
+the release workflow refuses a tag that is already published, before it builds
+anything. The `firmware-cors` Worker tells Cloudflare and browsers to keep each
+file for one year (`immutable`): replacing one could hand the web flasher an
+old file, or a mix of two builds. So:
 
-If the latest alpha was `firmware-v0.5.0-alpha.7` and `APP_VERSION_CORE` in
-`version.h` is still `0.5.0`, the next merge produces
-`firmware-v0.5.0-alpha.8`. If a maintainer bumps `APP_VERSION_CORE` to
-`0.6.0`, the next alpha is `firmware-v0.6.0-alpha.1` - the counter
-resets per base version.
+- **A correction takes a new version**: the next `-beta.N`, or a bumped
+  `APP_VERSION_CORE` once the stable is out.
+- **Never delete a release to publish its version again**: the Worker may still
+  serve the deleted files.
+- **A run that stopped halfway** (archive published, `update-provider` not) is
+  finished with **"Re-run failed jobs"**, which publishes the same files. Do not
+  use "Re-run all jobs": it rebuilds, other files come out, and the run is then
+  refused for good. GitHub offers re-runs for 30 days; past that, or after
+  "Re-run all jobs", release a new version.
+- **A run uses the workflow of its own commit.** Re-running a release made
+  before that PR, or dispatching the release workflow on such a tag, still
+  overwrites its files: never do it.
+
+The case table is in `esp32-firmware/docs/ota-signing.md`, *Published files are
+never replaced*.
+
+### Going back to an older version
+
+The box refuses to go back. Since 0.6.0 it compares the version stamped in the
+signed image with the one it runs, and refuses a lower one
+(`version_downgrade`). When the request itself declares a lower version, it
+answers `409` at once. The app only offers a version higher than the installed
+one.
+
+To withdraw a bad release from the field, publish the previous code under a new
+version, higher than the bad one. A single box can be flashed over USB, where
+this check does not apply: it runs in the firmware during an over-the-air
+update. There is no hardware anti-rollback (eFuse) yet, see
+[esp32-firmware#887](https://github.com/The-Open-Music-Box/esp32-firmware/issues/887).
+
+### Alpha - a build of `develop`
+
+The maintainer dispatches the **Auto tag** workflow with **ref** = `develop` and
+**channel** = `alpha`. It publishes nothing by itself: it pushes
+`firmware-v{APP_VERSION_CORE}-alpha.{N}`, N being the next free iteration, and
+that tag starts the release workflow.
+
+If the latest alpha was `firmware-v1.1.0-alpha.7` and `APP_VERSION_CORE` in
+`version.h` is still `1.1.0`, the next dispatch produces
+`firmware-v1.1.0-alpha.8`. If a maintainer bumps `APP_VERSION_CORE` to
+`1.2.0`, the next alpha is `firmware-v1.2.0-alpha.1` - the counter
+resets per base version. A commit that already carries an alpha tag is not cut
+twice.
 
 Retention is enforced after each publish: the workflow lists alpha
 releases newest-first and deletes everything past index 5, including
@@ -168,29 +207,44 @@ without following redirects, checks it answers `200` with the manifest's
 sha256, and records it as `manifest.json.direct_url`; if it cannot, nothing is
 published. Boxes on 0.6.0 and 1.0.0-beta.1 follow no redirect and can only
 download that address. A re-run keeps the tag when it already holds the same
-bytes and moves it otherwise. The retention prune never deletes `ota-*` tags: they
+bytes; it moves it only when no release of that tag is published yet. The retention prune never deletes `ota-*` tags: they
 are deleted by hand once nobody downloads that version any more.
 
 **`update-provider` (public)** is the consumer-facing mirror. The
 Flutter app and any other client read from
-`https://api.github.com/repos/theopenmusicbox/update-provider/releases`
+`https://api.github.com/repos/The-Open-Music-Box/update-provider/releases`
 anonymously.
 
 **`esp32-firmware` (private)** keeps the archival copy. Maintainers
 have access for historical reference, debug, or worst-case manual
 flash.
 
-A delete on `esp32-firmware` propagates to `update-provider` -
-cleanup workflows and manual deletes both call the same shared logic,
-so the public mirror never holds an asset the source repo has
-disavowed. The `ota-*` direct copy of a deleted release is the exception:
-no client lists it any more, but it stays reachable at its raw address until
-its tag is deleted by hand.
+A delete on `esp32-firmware` does **not** propagate here. The retention prune
+of the release workflow trims each repository on its own. To delete a release by
+hand, do it on both, this one first since it is the one users see:
+
+```bash
+gh release delete <tag> --repo The-Open-Music-Box/update-provider --cleanup-tag
+gh release delete <tag> --repo The-Open-Music-Box/esp32-firmware --cleanup-tag
+```
+
+Two copies outlive it: the `ota-*` direct copy stays reachable at its raw
+address until its tag is deleted by hand, and the `firmware-cors` Worker may
+serve the files it has cached for up to one year. No client lists the version
+any more.
 
 ## Operator quickstart
 
-For the maintainer cutting an explicit release (beta or stable). Alpha cuts
-happen without intervention.
+For the maintainer cutting a release.
+
+### Alpha
+
+```bash
+gh workflow run "Auto tag (alpha / beta / stable)" \
+    --repo The-Open-Music-Box/esp32-firmware \
+    --ref develop \
+    -f channel=alpha
+```
 
 ### Beta
 
@@ -235,10 +289,11 @@ only the choice of build is yours.
 | Workflow rejects the tag prefix | Wrong prefix | Use `firmware-v…`, the `v…` namespace is reserved for the legacy contracts release flow |
 | "APP_VERSION_CORE ... does not match tag" build error | `version.h` not bumped to match the tag X.Y.Z | Bump `version.h`, recommit, retag |
 | "boxes on firmware-v... report ..., above ...: they would refuse it." or "boxes on firmware-v... already report ...: ... would not be newer for them." | The version is not strictly above a release already published (publication guard) | Bump `APP_VERSION_CORE` above every published version, then cut again |
-| Release archived to esp32-firmware but not on update-provider | The step "Publish to update-provider" failed after the archival one | Read the log of that step, then re-run the failed job: it updates the archived release |
+| Release archived to esp32-firmware but not on update-provider | The step "Publish to update-provider" failed after the archival one | Read the log of that step, then use "Re-run failed jobs" on that run, never "Re-run all jobs": the archived release is left as is and the missing one is created with the same files |
+| "... is already published on ... The files of a published release are never replaced." | The tag is already released, or was published halfway | Follow the message: a new version for a correction, "Re-run failed jobs" for a run that stopped halfway (see *Published files are never replaced*) |
 | The publish job stops at a "Generate ... token" step or at "Verify mirror credential reaches update-provider", nothing is published | The tmb-release-bot GitHub App is not installed on `esp32-firmware` or on `update-provider` (with `contents: write`), or its secrets `TMB_RELEASE_BOT_APP_ID` / `TMB_RELEASE_BOT_PRIVATE_KEY` are missing or invalid | Fix the App installation or the secrets, then re-run the failed job. The token itself is minted on each run: nothing to rotate |
 | Flutter app shows "Erreur inattendue" on check | update-provider unreachable or returns 404 | Verify the asset bundle was published; confirm anonymous `curl https://api.github.com/repos/.../update-provider/releases` returns ≥1 result for the channel |
-| Anti-rollback would have caught this | Anti-rollback not enabled yet - see [esp32-firmware#887](https://github.com/The-Open-Music-Box/esp32-firmware/issues/887) | Manual rollback by picking an older tag in the app |
+| The box refuses an update with `409` "Declared firmware version is older than the running firmware", or with the error `version_downgrade` | Anti-rollback: the image is older than what the box runs | Publish a higher version, or flash the box over USB (see *Going back to an older version*) |
 
 ## Cross-repo references
 

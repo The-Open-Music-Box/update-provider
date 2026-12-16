@@ -28,7 +28,7 @@ jobs:
     name: Deploy Worker
     # OMB self-hosted runners: canonical label set [self-hosted, Linux, X64,
     # <stack>]. The runner pools match their labels as a SUBSET of these and
-    # are all X64 — an ARM64 label is unroutable. The `node` pool image ships
+    # are all X64: an ARM64 label is unroutable. The `node` pool image ships
     # Node.js 22, so no setup-node step is needed.
     runs-on: [self-hosted, Linux, X64, node]
     timeout-minutes: 15

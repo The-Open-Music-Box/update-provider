@@ -10,7 +10,7 @@
 # OS noise
 Thumbs.db
 
-# Local artifact staging (we never commit the binaries — they're
+# Local artifact staging (we never commit the binaries: they're
 # uploaded as Release assets by the workflow)
 /artifacts/
 *.bin
