@@ -111,9 +111,10 @@ old file, or a mix of two builds. So:
   serve the deleted files.
 - **A run that stopped halfway** (archive published, `update-provider` not) is
   finished with **"Re-run failed jobs"**, which publishes the same files. Do not
-  use "Re-run all jobs": it rebuilds, other files come out, and the run is then
-  refused for good. GitHub offers re-runs for 30 days; past that, or after
-  "Re-run all jobs", release a new version.
+  use "Re-run all jobs": it is refused before any build, because the archive
+  already holds that tag, and the run can no longer be finished. GitHub offers
+  re-runs for 30 days; past that, or after "Re-run all jobs", release a new
+  version.
 - **A run uses the workflow of its own commit.** Re-running a release made
   before that PR, or dispatching the release workflow on such a tag, still
   overwrites its files: never do it.
