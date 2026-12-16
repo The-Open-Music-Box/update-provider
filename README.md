@@ -6,7 +6,7 @@ ecosystem. Today: ESP32 OTA firmware binaries published as GitHub Releases.
 This repo is intentionally a thin artifact mirror. Source code lives in the
 private `esp32-firmware` repo; the **compiled** firmware binaries land here
 so the Flutter / iOS / Android clients can read
-`https://api.github.com/repos/theopenmusicbox/update-provider/releases`
+`https://api.github.com/repos/The-Open-Music-Box/update-provider/releases`
 **anonymously** (no PAT, no auth-provider token - just an HTTPS GET).
 
 > **Note.** The mobile clients above need no Worker. A single Cloudflare
@@ -18,7 +18,7 @@ so the Flutter / iOS / Android clients can read
 
 | Asset | Source | Trigger | Notes |
 |---|---|---|---|
-| `firmware.bin` | `esp32-firmware/.pio/build/production` | `firmware-vX.Y.Z[-channel.N]` tag on `esp32-firmware` | OTA payload, written to the inactive partition |
+| `firmware.bin` | `esp32-firmware/.pio/build/production` | `firmware-vX.Y.Z-{alpha\|beta\|stable}.N` tag on `esp32-firmware` | OTA payload, written to the inactive partition |
 | `bootloader.bin` | same | same | Reference only, not used by OTA |
 | `partitions.bin` | same | same | Reference only |
 | `manifest.json` | generated in workflow | same | `version`, `channel`, `tag`, `size_bytes`, `sha256`, `signed`, Ed25519 `signature` (`signature_algorithm`, `key_id`), `commit`, `built_at`, and `direct_url` (below) |
@@ -36,8 +36,14 @@ are deleted by hand once nobody downloads that version any more. The
 `.gitignore` rule on `*.bin` does not apply: the commit is made through the
 Git Data API, never from a working tree.
 
-The release titles follow the `Firmware vX.Y.Z (channel)` pattern produced
-by `esp32-firmware/.github/workflows/ota-release.yml`. Pre-releases
+The files of a published release are never replaced: a correction takes a new
+version (since [esp32-firmware PR #2050](https://github.com/The-Open-Music-Box/esp32-firmware/pull/2050),
+see [`docs/release-process.md`](docs/release-process.md#published-files-are-never-replaced)).
+
+The release titles follow the `Firmware <version> (<channel>)` pattern produced
+by `esp32-firmware/.github/workflows/ota-release.yml`, e.g.
+`Firmware 1.0.2-beta.1 (beta)`, or `Firmware 1.0.2 (stable)` for the tag
+`firmware-v1.0.2-stable.1`. Pre-releases
 (`alpha` / `beta`) carry GitHub's "Pre-release" flag so anonymous clients
 can filter on it.
 
@@ -93,8 +99,8 @@ esp32-firmware tag push  ─►  ota-release.yml builds + signs
 Triggered from `esp32-firmware` when a tag matching `firmware-v*` is
 pushed. The workflow:
 
-1. Refuses a version that boxes running an already published release
-   would refuse, verifies `APP_VERSION_CORE` in `include/version.h` matches
+1. Refuses a tag that is already published, and a version that boxes
+   running an already published release would refuse, verifies `APP_VERSION_CORE` in `include/version.h` matches
    the tag, and builds `firmware.bin` against the tagged commit with the
    tag's full version, which the box then reports (esp32-firmware#2025).
 2. Computes SHA-256, packages with `bootloader.bin`, `partitions.bin`,
@@ -121,8 +127,9 @@ and `esp32-firmware/.github/workflows/ota-release.yml` for the source.
 - **No publish-side service.** No FastAPI, no scheduled job, no build step.
   Releases are still pushed in from `esp32-firmware`; this repo only stores
   artifacts and re-serves them (releases for clients, `firmware-cors` for the
-  browser). If we later need release-history filtering, anti-rollback
-  enforcement, or a custom channel index, the code can land in this same repo.
+  browser). Anti-rollback is enforced by the box itself, not here. If we later
+  need release-history filtering or a custom channel index, the code can land
+  in this same repo.
 - **No image signing on the publish side.** The image is signed (Ed25519
   over SHA-512) at the `esp32-firmware/ota-release.yml` build stage, and
   the signature travels in `manifest.json`; see

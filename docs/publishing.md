@@ -58,6 +58,9 @@ address*.
 
 Both are upstream concerns:
 
+- **Anti-rollback** is enforced by the box: it refuses an image whose version
+  is lower than the one it runs (see
+  [`release-process.md`](release-process.md#going-back-to-an-older-version)).
 - **SHA-256** is computed at build time in `esp32-firmware`; this repo
   just hosts the digest.
 - **Image signing** (Ed25519 over SHA-512) happens in the `esp32-firmware`
@@ -71,19 +74,21 @@ build job in `esp32-firmware`.
 
 ## Manual publish (escape hatch)
 
-For a hot-fix when the workflow path is broken:
+For a hot-fix when the workflow path is broken, and only for a version that was
+never published: the files of a published release are never replaced.
 
 ```bash
-gh release create firmware-v0.5.0 \
+# alpha and beta: add --prerelease
+gh release create firmware-v1.0.2-stable.1 \
   --repo The-Open-Music-Box/update-provider \
-  --title "Firmware 0.5.0 (stable)" \
+  --title "Firmware 1.0.2 (stable)" \
   --notes "Manual republish - workflow run XXXX broken, see issue YYY." \
   firmware.bin firmware.bin.sha256 bootloader.bin partitions.bin manifest.json
 ```
 
-The release name **must** match `esp32-firmware`'s naming convention
-(`Firmware vX.Y.Z (channel)`) so the Flutter app's channel grouper picks
-it up. A manual republish has no direct copy: its `manifest.json` must
+The **tag** must follow the convention above, suffix included: the Flutter app
+reads the channel and the version from it, not from the title. The title
+follows the workflow's pattern, `Firmware <version> (<channel>)`. A manual republish has no direct copy: its `manifest.json` must
 still carry a `direct_url` to an `ota-*` tag holding the same `firmware.bin`,
 or boxes on 0.6.0 and 1.0.0-beta.1 cannot take it (see *Direct copies*).
 Prefer fixing the workflow over manual republish.

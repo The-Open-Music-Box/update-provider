@@ -24,7 +24,9 @@ download over HTTPS outside a browser, with no CORS constraint.
   and returns the stream with `Access-Control-Allow-Origin: *`.
 - **Stores nothing durable**: GitHub Releases stay the source of truth. Only
   the Cloudflare edge cache (Cache API) is populated on the fly, safe because
-  a release tag is immutable (`Cache-Control: immutable`).
+  the files of a published release are never replaced
+  (`Cache-Control: immutable`). The release workflow enforces it since
+  [esp32-firmware PR #2050](https://github.com/The-Open-Music-Box/esp32-firmware/pull/2050).
 - **Strict allowlist** (no open proxy):
   - tag: `firmware-v*` (regex `firmware-vX.Y.Z[-(alpha|beta|stable).N]`)
   - asset: `firmware.bin`, `firmware.bin.sha256`, `bootloader.bin`,

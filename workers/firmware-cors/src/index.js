@@ -13,7 +13,8 @@
  *
  * The Worker stores nothing durable: GitHub Releases stay the source of
  * truth. The only "storage" is the Cloudflare edge cache, populated on the
- * fly and safe because a release tag is immutable.
+ * fly and safe because the files of a published release are never replaced
+ * (enforced by the release workflow since esp32-firmware PR #2050).
  *
  * Public URL: https://fw.theopenmusicbox.com/{tag}/{asset}
  *   e.g. https://fw.theopenmusicbox.com/firmware-v0.5.3-alpha.1/firmware.bin
@@ -126,7 +127,7 @@ export default {
     const resp = new Response(originResp.body, originResp)
     for (const [k, v] of Object.entries(CORS_HEADERS)) resp.headers.set(k, v)
     resp.headers.set('Content-Type', contentType(asset))
-    // A release tag is immutable -> long, aggressive cache.
+    // Published files are never replaced -> long, aggressive cache.
     resp.headers.set('Cache-Control', 'public, max-age=31536000, immutable')
     resp.headers.set('X-Cache', 'MISS')
     resp.headers.delete('Set-Cookie')
