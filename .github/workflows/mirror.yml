@@ -33,6 +33,7 @@ jobs:
   noop:
     name: Document the publish path
     runs-on: [self-hosted, Linux, X64, node]
+    timeout-minutes: 5
     steps:
       - name: Explain where the publish actually happens
         run: |
